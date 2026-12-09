@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="en" data-theme="black">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Turtle Tube</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+:root{--accent:#2fbf71;--hl:#f4b942;--on-accent:#000}
+[data-theme="black"]{--bg:#000;--card:#0c0c0c;--card2:#161616;--text:#f2f2f2;--muted:#9a9a9a;--line:#262626;color-scheme:dark}
+[data-theme="dark"]{--bg:#15191c;--card:#1e2428;--card2:#283036;--text:#eef2f3;--muted:#9fabb2;--line:#323b42;color-scheme:dark}
+[data-theme="light"]{--bg:#f4f6f5;--card:#fff;--card2:#e9edeb;--text:#17201c;--muted:#5d6a64;--line:#d5ddd9;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+[hidden]{display:none!important}
+:where(.ic){width:1.4em;height:1.4em;flex:none}
+svg.ic{display:inline-block;vertical-align:-.3em}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.field{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit}
+.field:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:10px 14px;background:var(--card2);border:1px solid var(--line);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:#ff6b6b}
+.btn:disabled{opacity:.4}
+.icbtn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;flex:none}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 8px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.row.sel{border-color:var(--hl);background:color-mix(in srgb,var(--hl) 20%,var(--card))}
+.thumb{position:relative;width:84px;height:50px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--accent);flex:none}
+.thumb.small{width:50px}
+.thumb img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.check{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff}
+.selecting .check{display:flex}
+.check .ic{opacity:0}
+.row.sel .check{background:var(--hl);color:#000}
+.row.sel .check .ic{opacity:1}
+.selecting .rowbtns{visibility:hidden}
+.title{font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
+.chan{color:var(--accent);text-align:left}
+.tag{display:inline-block;border:1px solid var(--hl);border-radius:99px;padding:0 8px;margin:2px 4px 0 0;font-size:.72rem}
+.on{color:var(--hl)}
+.on .ic{fill:currentColor}
+.fab{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:20px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:25}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20;display:flex}
+.dock button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;font-size:.7rem;color:var(--muted)}
+.dock button.active{color:var(--accent)}
+#selDock,#selBar{display:none}
+.selecting #selDock{display:grid;grid-template-columns:repeat(4,1fr)}
+.selecting #selDock button{color:var(--text)}
+#selDock button:disabled{opacity:.4}
+.selecting #selBar{display:flex}
+.selecting #tabs,.selecting #normalBar,.selecting .fab{display:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:22px}}
+.screen{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:40}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.panel h2{margin:0 0 10px;font-size:.95rem;color:var(--accent)}
+.opts{max-height:200px;overflow-y:auto;margin-top:6px}
+.opt{display:flex;width:100%;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;text-align:left}
+.opt.picked{background:color-mix(in srgb,var(--hl) 22%,transparent)}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}
+input[type=color]{width:44px;height:32px;padding:0;border:0;background:none}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(158px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);padding:9px 14px;border-radius:12px;z-index:90;max-width:90vw;text-align:center;font-size:.85rem}
+#splash,#lock{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;z-index:100}
+#lock{z-index:95}
+.emblem{width:160px;height:160px;object-fit:contain}
+.logo{width:34px;height:34px;object-fit:contain;flex:none}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2 7.500 14 3 9.600l6.200-.9z"/></symbol>
+<symbol id="i-saved" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h9M4 18h9M17 12l4 3-4 3z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100"/><circle cx="12" cy="12" r="7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.500l5 5L20 6.500"/></symbol>
+<symbol id="i-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l4 4 8-9M11 16l1 1 9-10"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.600l6.800-4.100M8.600 13.400l6.800 4.100"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+<symbol id="i-paste" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8z"/></symbol>
+<symbol id="i-turtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15c0-9 14-9 14 0zM17 13c1-3 5-3 5 0s-3 2-5 2M5 15l-1 4M15 15l1 4M3 15l-1.500 1M8 9.500l2 2.500 2-2.500M10 12v3"/></symbol>
+</svg>
+
+<div id="splash"><img class="emblem" data-art="icon.png" alt=""><div class="text-2xl font-bold">Turtle Tube</div></div>
+
+<header class="bar">
+  <div id="normalBar">
+    <div class="flex items-center gap-2 px-3 py-2">
+      <button class="icbtn" id="backBtn" aria-label="Back" hidden><svg class="ic"><use href="#i-back"/></svg></button>
+      <img class="logo" id="logo" data-art="small-icon.png" alt="">
+      <h1 class="flex-1 min-w-0 truncate text-lg font-bold m-0" id="heading">Turtle Tube</h1>
+      <button class="icbtn" id="sortBtn" aria-label="Sort and filter"><svg class="ic"><use href="#i-sort"/></svg></button>
+      <button class="icbtn" id="settingsBtn" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+    </div>
+    <div class="px-3 pb-2"><input class="field" id="search" type="search" placeholder="Search" autocomplete="off"></div>
+  </div>
+  <div id="selBar" class="items-center gap-2 px-3 py-2">
+    <button class="icbtn" id="selClose" aria-label="Cancel selection"><svg class="ic"><use href="#i-x"/></svg></button>
+    <div class="flex-1 font-bold" id="selCount"></div>
+    <button class="btn" id="selAll"><svg class="ic"><use href="#i-all"/></svg>All</button>
+  </div>
+</header>
+
+<main id="main" class="max-w-3xl mx-auto pt-2" style="padding-bottom:170px"></main>
+<button class="fab" id="addBtn" aria-label="Add link"><svg class="ic" style="width:30px;height:30px"><use href="#i-plus"/></svg></button>
+
+<nav class="dock" id="tabs">
+  <button data-tab="fav"><svg class="ic"><use href="#i-star"/></svg>Favourites</button>
+  <button data-tab="saved"><svg class="ic"><use href="#i-saved"/></svg>Saved</button>
+  <button data-tab="lists"><svg class="ic"><use href="#i-list"/></svg>Playlists</button>
+  <button data-tab="channels"><svg class="ic"><use href="#i-user"/></svg>Channels</button>
+</nav>
+<nav class="dock" id="selDock"></nav>
+
+<section class="screen" id="settings" hidden></section>
+<div id="sheets"></div>
+<div id="lock" hidden>
+  <img class="emblem" data-art="icon.png" alt="">
+  <form id="lockForm" class="flex flex-col gap-3 w-64">
+    <input class="field text-center" id="pinInput" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+    <button class="btn primary" type="submit">Unlock</button>
+    <div class="sub text-center" id="pinError"></div>
+  </form>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico = (n, cls = '') => `<svg class="ic ${cls}"><use href="#i-${n}"/></svg>`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const cap = () => window.Capacitor;
+const native = () => !!cap()?.isNativePlatform?.();
+const bridge = () => cap()?.Plugins?.TurtleBridge;
+const BACKUP_NAME = 'turtle-tube-backup.json';
+const BIN_DAYS = 30;
+
+/* ---------- Artwork: icon.png / small-icon.png, with a drawn turtle if missing ---------- */
+$$('img[data-art]').forEach(img => {
+  img.addEventListener('error', () => {
+    img.outerHTML = `<svg class="${img.className}" ${img.id ? `id="${img.id}"` : ''} style="color:var(--accent)"><use href="#i-turtle"/></svg>`;
+  }, { once: true });
+  img.src = img.dataset.art;
+});
+
+/* ---------- Link cleaning: only the ID survives, so trackers cannot ---------- */
+const VID = /^[A-Za-z0-9_-]{11}$/;
+const CHAN = /^(@[^\s\/?#"'<>\\]{1,100}|channel\/UC[A-Za-z0-9_-]{22}|(c|user)\/[^\s\/?#"'<>\\]{1,100})$/;
+const LIST = /^[A-Za-z0-9_-]{10,80}$/;
+const validKey = (type, key) => typeof key === 'string' && ({ video: VID, channel: CHAN, list: LIST })[type]?.test(key);
+const itemId = (type, key) => type + ':' + (type === 'channel' && !key.startsWith('channel/') ? key.toLowerCase() : key);
+
+function seconds(t) {
+  if (!t) return 0;
+  if (/^\d+s?$/.test(t)) return parseInt(t, 10);
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(t);
+  return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+}
+
+function parseLink(input, depth = 0) {
+  let s = String(input || '').trim().replace(/[)\].,;!]+$/, '');
+  if (!s || depth > 3) return null;
+  if (s.startsWith('@') && CHAN.test(s)) return { type: 'channel', key: s };
+  if (!/^[a-z]+:\/\//i.test(s)) s = 'https://' + s;
+  let u;
+  try { u = new URL(s); } catch { return null; }
+  if (!/^(https?|vnd\.youtube):$/.test(u.protocol)) return null;
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+  const q = u.searchParams;
+  if (host === 'google.com') return parseLink(q.get('q') || q.get('url'), depth + 1);
+  if (host === 'consent.youtube.com') return parseLink(q.get('continue'), depth + 1);
+  if (!['youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) return null;
+  let parts;
+  try { parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { return null; }
+  const start = seconds(q.get('t') || q.get('start'));
+  const video = (key, short) => validKey('video', key) ? { type: 'video', key, start, short: !!short } : null;
+  if (host === 'youtu.be') return video(parts[0]);
+  const [a, b] = parts;
+  if (a === 'attribution_link' || a === 'redirect') {
+    const next = q.get('u') || q.get('q');
+    return next ? parseLink(next.startsWith('/') ? 'https://youtube.com' + next : next, depth + 1) : null;
+  }
+  if (a === 'watch') return video(q.get('v'));
+  if (a === 'shorts') return video(b, true);
+  if (['live', 'embed', 'v', 'e'].includes(a)) return video(b);
+  if (a === 'playlist') return validKey('list', q.get('list')) ? { type: 'list', key: q.get('list') } : null;
+  const key = a?.startsWith('@') ? a : ['channel', 'c', 'user'].includes(a) && b ? a + '/' + b : null;
+  return key && CHAN.test(key) ? { type: 'channel', key } : null;
+}
+
+/** Finds every YouTube link in pasted or shared text. */
+function findLinks(text) {
+  const out = new Map();
+  for (const word of String(text || '').split(/[\s<>"']+/)) {
+    const at = word.search(/https?:\/\//i);
+    const candidate = at >= 0 ? word.slice(at) : /^(@|(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\/)/i.test(word) ? word : null;
+    const p = candidate && parseLink(candidate);
+    if (p) out.set(itemId(p.type, p.key), p);
+  }
+  return [...out.values()];
+}
+
+function urlFor(it) {
+  const base = 'https://www.youtube.com/';
+  if (it.type === 'channel') return base + it.key.split('/').map(p => p.startsWith('@') ? '@' + encodeURIComponent(p.slice(1)) : encodeURIComponent(p)).join('/');
+  if (it.type === 'list') return base + 'playlist?list=' + it.key;
+  if (it.short && !it.start) return base + 'shorts/' + it.key;
+  return base + 'watch?v=' + it.key + (it.start ? '&t=' + it.start + 's' : '');
+}
+
+/* ---------- Storage (IndexedDB, on this device only) ---------- */
+let db;
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const tx = db.transaction('kv', mode);
+  const req = fn(tx.objectStore('kv'));
+  tx.oncomplete = () => res(req?.result);
+  tx.onerror = tx.onabort = () => rej(tx.error);
+});
+const dbGet = k => idb('readonly', s => s.get(k));
+const dbSet = (k, v) => idb('readwrite', s => s.put(v, k));
+const dbDel = k => idb('readwrite', s => s.delete(k));
+
+const emptyState = () => ({ items: {}, lists: {}, tombs: {} });
+const defaults = { theme: 'black', accent: '#2fbf71', highlight: '#f4b942', openWith: 'browser', pkg: '', pkgName: '', custom: '', titles: false, thumbs: false, instant: false, markWatched: false, lockMins: 1, secure: false, pin: null, davUrl: '', davUser: '', davPass: '', davCrypt: '', davAuto: false, lastBackup: 0 };
+let state = emptyState();
+let cfg = { ...defaults };
+let thumbs = {};
+
+let saveChain = Promise.resolve();
+function save(fromSync) {
+  const snapshot = structuredClone(state);
+  saveChain = saveChain.then(() => dbSet('state', snapshot)).catch(() => toast('Could not save. Is storage full?'));
+  if (!fromSync) queueSync();
+  return saveChain;
+}
+const saveCfg = () => dbSet('cfg', { ...cfg });
+
+/* ---------- Data helpers ---------- */
+const live = () => Object.values(state.items).filter(i => !i.deleted);
+const binned = () => Object.values(state.items).filter(i => i.deleted);
+const touch = obj => { obj.updated = Date.now(); };
+const titleOf = it => it.title || (it.type === 'channel' ? it.key.replace(/^(channel|c|user)\//, '') : it.type === 'list' ? 'YouTube playlist ' + it.key.slice(0, 8) : 'Video ' + it.key);
+const listsByName = () => Object.values(state.lists).sort((a, b) => a.name.localeCompare(b.name));
+const listCount = l => l.ids.filter(id => state.items[id] && !state.items[id].deleted).length;
+
+function createList(name) {
+  name = name.trim().slice(0, 100);
+  if (!name) return null;
+  const found = Object.values(state.lists).find(l => l.name.toLowerCase() === name.toLowerCase());
+  if (found) return found.id;
+  const id = uid();
+  state.lists[id] = { id, name, ids: [], updated: Date.now() };
+  return id;
+}
+function addToList(listId, ids) {
+  const l = state.lists[listId];
+  if (!l) return;
+  for (const id of ids) if (state.items[id] && state.items[id].type !== 'channel' && !l.ids.includes(id)) l.ids.push(id);
+  touch(l);
+}
+function removeFromList(listId, ids) {
+  const l = state.lists[listId];
+  if (!l) return;
+  l.ids = l.ids.filter(id => !ids.includes(id));
+  touch(l);
+}
+function addItem(p, extra = {}) {
+  const id = itemId(p.type, p.key);
+  const existing = state.items[id];
+  if (existing) {
+    if (existing.deleted) existing.deleted = 0;
+    if (p.start) existing.start = p.start;
+    if (extra.fav) existing.fav = true;
+    if (extra.title && !existing.title) existing.title = extra.title;
+    touch(existing);
+    return { item: existing, duplicate: true };
+  }
+  const now = Date.now();
+  const item = { id, type: p.type, key: p.key, short: !!p.short, start: p.start || 0, title: '', channel: '', channelKey: '', tags: [], note: '', fav: false, watched: false, added: now, updated: now, deleted: 0, ...extra };
+  state.items[id] = item;
+  delete state.tombs[id];
+  return { item, duplicate: false };
+}
+function binItems(ids) {
+  for (const id of ids) if (state.items[id]) { state.items[id].deleted = Date.now(); touch(state.items[id]); }
+}
+function purge(ids) {
+  for (const id of ids) {
+    delete state.items[id];
+    state.tombs[id] = Date.now();
+    delete thumbs[id];
+    dbDel('thumb:' + id);
+    for (const l of Object.values(state.lists)) if (l.ids.includes(id)) removeFromList(l.id, [id]);
+  }
+}
+function deleteList(id) {
+  delete state.lists[id];
+  state.tombs['pl:' + id] = Date.now();
+}
+
+/* ---------- UI helpers ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.hidden = true, 3200);
+}
+
+const sheetStack = [];
+function openSheet(title, html, onClose) {
+  const wrap = document.createElement('div');
+  wrap.className = 'scrim';
+  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="flex items-center gap-2 mb-3"><h2 class="flex-1 text-lg font-bold m-0">${esc(title)}</h2><button class="icbtn" data-close aria-label="Close">${ico('x')}</button></div><div class="body">${html}</div></div>`;
+  $('#sheets').appendChild(wrap);
+  const sheet = {
+    el: wrap.querySelector('.body'),
+    close(value) {
+      const i = sheetStack.indexOf(sheet);
+      if (i < 0) return;
+      sheetStack.splice(i, 1);
+      wrap.remove();
+      onClose?.(value);
+    }
+  };
+  wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) sheet.close(); });
+  sheetStack.push(sheet);
+  return sheet;
+}
+
+/** buttons: [[label, value, class]] */
+function ask(title, message, buttons) {
+  return new Promise(resolve => {
+    const s = openSheet(title, `<p class="mt-0">${esc(message)}</p><div class="flex flex-col gap-2">${buttons.map((b, i) => `<button class="btn ${b[2] || ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div>`, v => resolve(v ?? null));
+    s.el.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) s.close(buttons[b.dataset.i][1]); });
+  });
+}
+function askText(title, { value = '', type = 'text', placeholder = '', ok = 'Save' } = {}) {
+  return new Promise(resolve => {
+    const s = openSheet(title, `<form class="flex flex-col gap-3"><input class="field" type="${type}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off"><button class="btn primary">${esc(ok)}</button></form>`, v => resolve(v ?? null));
+    const input = s.el.querySelector('input');
+    s.el.querySelector('form').addEventListener('submit', e => { e.preventDefault(); s.close(input.value); });
+    input.focus();
+  });
+}
+function menu(title, entries) {
+  const s = openSheet(title, entries.map((e, i) => `<button class="opt ${e[3] || ''}" data-i="${i}">${ico(e[0])}<span>${esc(e[1])}</span></button>`).join(''));
+  s.el.addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) { s.close(); entries[b.dataset.i][2](); } });
+}
+
+/** Playlist chooser with search, create new and a drop-down list. */
+function playlistPicker(host, { selected = [], multi = false, open = false, onChange } = {}) {
+  const chosen = new Set(selected.filter(id => state.lists[id]));
+  host.innerHTML = `${open ? '' : `<button type="button" class="field flex items-center justify-between text-left" data-drop><span></span>${ico('chev')}</button>`}
+    <div data-panel class="mt-2" ${open ? '' : 'hidden'}><input class="field" type="search" placeholder="Search or type a new name" autocomplete="off"><div class="opts"></div></div>`;
+  const drop = host.querySelector('[data-drop]');
+  const panel = host.querySelector('[data-panel]');
+  const input = host.querySelector('input');
+  const box = host.querySelector('.opts');
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    const all = listsByName();
+    const exact = all.some(l => l.name.toLowerCase() === q);
+    box.innerHTML = (!multi && !open && !q ? `<button type="button" class="opt ${chosen.size ? '' : 'picked'}" data-id="">No playlist</button>` : '') +
+      all.filter(l => l.name.toLowerCase().includes(q)).map(l => `<button type="button" class="opt ${chosen.has(l.id) ? 'picked' : ''}" data-id="${esc(l.id)}">${ico(chosen.has(l.id) ? 'check' : 'list')}<span>${esc(l.name)}</span></button>`).join('') +
+      (exact ? '' : `<button type="button" class="opt" data-new>${ico('plus')}<span>${q ? 'Create “' + esc(input.value.trim()) + '”' : 'Create new playlist'}</span></button>`);
+    if (drop) drop.firstElementChild.textContent = [...chosen].map(id => state.lists[id]?.name).join(', ') || 'No playlist';
+  };
+  const pick = id => {
+    if (!multi) chosen.clear();
+    if (id) { if (multi && chosen.has(id)) chosen.delete(id); else chosen.add(id); }
+    if (drop && !multi) panel.hidden = true;
+    input.value = '';
+    draw();
+    onChange?.(id, chosen);
+  };
+  drop?.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+  input.addEventListener('input', draw);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (!b.hasAttribute('data-new')) return pick(b.dataset.id);
+    const name = input.value.trim() || await askText('New playlist', { placeholder: 'Playlist name', ok: 'Create' });
+    const id = name && createList(name);
+    if (!id) return;
+    save();
+    if (multi) chosen.delete(id);
+    pick(id);
+    render();
+  });
+  draw();
+  return { values: () => [...chosen] };
+}
+
+/* ---------- Theme ---------- */
+function applyTheme() {
+  const root = document.documentElement;
+  root.dataset.theme = cfg.theme;
+  root.style.setProperty('--accent', cfg.accent);
+  root.style.setProperty('--hl', cfg.highlight);
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(cfg.accent.slice(i, i + 2), 16));
+  root.style.setProperty('--on-accent', r * .299 + g * .587 + b * .114 > 140 ? '#000' : '#fff');
+}
+
+/* ---------- Views ---------- */
+const view = { tab: 'saved', list: null, sort: 'new', filter: 'all' };
+const selected = new Set();
+let selecting = false;
+
+function matches(it, q) {
+  return !q || [titleOf(it), it.channel, it.note, it.tags.join(' '), it.key].join(' ').toLowerCase().includes(q);
+}
+function sortItems(items) {
+  const by = {
+    new: (a, b) => b.added - a.added,
+    old: (a, b) => a.added - b.added,
+    title: (a, b) => titleOf(a).localeCompare(titleOf(b)),
+    channel: (a, b) => a.channel.localeCompare(b.channel) || titleOf(a).localeCompare(titleOf(b))
+  }[view.sort];
+  return by ? items.sort(by) : items;
+}
+function itemRow(it) {
+  const thumb = thumbs[it.id] ? `<img src="${esc(thumbs[it.id])}" alt="">` : ico(it.type === 'channel' ? 'user' : it.type === 'list' ? 'list' : 'play');
+  const chan = it.channel ? (it.channelKey ? `<button class="chan" data-act="chan">${esc(it.channel)}</button>` : esc(it.channel)) : '';
+  const info = [it.short ? 'Short' : '', it.start ? 'from ' + new Date(it.start * 1000).toISOString().slice(11, 19) : '', it.watched ? 'Watched' : ''].filter(Boolean).join(' · ');
+  return `<article class="row ${selected.has(it.id) ? 'sel' : ''}" data-id="${esc(it.id)}">
+    <div class="thumb ${it.type === 'video' ? '' : 'small'}">${thumb}<span class="check">${ico('check')}</span></div>
+    <div class="flex-1 min-w-0"><div class="title">${esc(titleOf(it))}</div>
+      <div class="sub">${[chan, esc(info)].filter(Boolean).join(' · ')}</div>
+      ${it.note ? `<div class="sub truncate">${esc(it.note)}</div>` : ''}
+      ${it.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <div class="rowbtns flex flex-col"><button class="icbtn ${it.fav ? 'on' : ''}" data-act="fav" aria-label="Favourite">${ico('star')}</button><button class="icbtn" data-act="menu" aria-label="More">${ico('more')}</button></div>
+  </article>`;
+}
+function listRow(l) {
+  return `<article class="row ${selected.has('pl:' + l.id) ? 'sel' : ''}" data-id="pl:${esc(l.id)}">
+    <div class="thumb small">${ico('list')}<span class="check">${ico('check')}</span></div>
+    <div class="flex-1 min-w-0"><div class="title">${esc(l.name)}</div><div class="sub">${listCount(l)} video${listCount(l) === 1 ? '' : 's'}</div></div>
+    <div class="rowbtns"><button class="icbtn" data-act="menu" aria-label="More">${ico('more')}</button></div>
+  </article>`;
+}
+const empty = text => `<div class="text-center px-8 py-16 sub"><svg class="ic" style="width:72px;height:72px;color:var(--accent)"><use href="#i-turtle"/></svg><p>${esc(text)}</p></div>`;
+
+function render() {
+  const q = $('#search').value.trim().toLowerCase();
+  if (view.list && !state.lists[view.list]) view.list = null;
+  const list = view.list && state.lists[view.list];
+  let html = '';
+  if (view.tab === 'lists' && !list) {
+    const own = listsByName().filter(l => l.name.toLowerCase().includes(q));
+    const yt = sortItems(live().filter(i => i.type === 'list' && matches(i, q)));
+    html = `<div class="px-3 pb-2"><button class="btn w-full" data-act="newlist">${ico('plus')}New playlist</button></div>` +
+      own.map(listRow).join('') + (yt.length ? `<div class="sub px-4 py-2">Saved YouTube playlist links</div>` + yt.map(itemRow).join('') : '');
+    if (!own.length && !yt.length) html += empty(q ? 'No playlists match.' : 'No playlists yet.');
+  } else {
+    let items;
+    if (list) items = list.ids.map(id => state.items[id]).filter(i => i && !i.deleted);
+    else if (view.tab === 'fav') items = live().filter(i => i.fav);
+    else items = live().filter(i => i.type === (view.tab === 'channels' ? 'channel' : 'video'));
+    items = items.filter(i => matches(i, q) && (view.filter === 'all' || i.type !== 'video' || i.watched === (view.filter === 'watched')));
+    if (!(list && view.sort === 'new')) items = sortItems(items);
+    const blank = q || view.filter !== 'all' ? 'Nothing matches.' : list ? 'This playlist is empty. Tap + to add a link.' : view.tab === 'fav' ? 'Tap the star on anything to keep it here.' : view.tab === 'channels' ? 'Tap + and paste a channel link.' : 'Copy a video link, then tap + to save it.';
+    html = items.map(itemRow).join('') || empty(blank);
+  }
+  $('#main').innerHTML = html;
+  $('#heading').textContent = list ? list.name : 'Turtle Tube';
+  $('#backBtn').hidden = !list;
+  $('#logo').style.display = list ? 'none' : '';
+  $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === view.tab));
+  const shown = new Set($$('#main .row').map(r => r.dataset.id));
+  for (const id of selected) if (!shown.has(id)) selected.delete(id);
+  updateSelection();
+}
+
+/* ---------- Opening links ---------- */
+async function openItem(it) {
+  let url = urlFor(it);
+  let mode = cfg.openWith, pkg = cfg.pkg;
+  if (mode === 'youtube') pkg = 'com.google.android.youtube';
+  if (mode === 'newpipe') pkg = 'org.schabi.newpipe';
+  if (mode === 'custom') {
+    if (cfg.custom) url = url.replace('https://www.youtube.com', cfg.custom);
+    mode = 'browser';
+  }
+  try {
+    if (native()) await bridge().openUrl({ url, mode, pkg });
+    else window.open(url, '_blank', 'noopener,noreferrer');
+    if (cfg.markWatched && it.type === 'video' && state.items[it.id] && !it.watched) { it.watched = true; touch(it); save(); render(); }
+  } catch (e) {
+    toast((e.message || 'Could not open') + '. Check Settings → Open links with.');
+  }
+}
+
+/* ---------- Titles and thumbnails (only if switched on) ---------- */
+async function http({ method = 'GET', url, headers = {}, data, binary = false }) {
+  if (native()) {
+    const r = await cap().Plugins.CapacitorHttp.request({ method, url, headers, data, responseType: binary ? 'blob' : 'text', connectTimeout: 15000, readTimeout: 30000 });
+    return { status: r.status, data: r.data };
+  }
+  const r = await fetch(url, { method, headers, body: data, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+  return { status: r.status, data: binary ? b64(new Uint8Array(await r.arrayBuffer())) : await r.text() };
+}
+let fetchChain = Promise.resolve();
+function enrich(ids) {
+  if (!cfg.titles && !cfg.thumbs) return fetchChain;
+  for (const id of ids) fetchChain = fetchChain.then(() => enrichOne(id)).catch(() => {});
+  return fetchChain;
+}
+async function enrichOne(id) {
+  const it = state.items[id];
+  if (!it || it.deleted || it.type === 'channel') return;
+  let changed = false;
+  if (cfg.titles && (!it.title || (it.type === 'video' && !it.channel))) {
+    const r = await http({ url: 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(urlFor({ type: it.type, key: it.key })) });
+    if (r.status === 200) {
+      const j = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+      if (!it.title) it.title = String(j.title || '').slice(0, 300);
+      if (!it.channel) it.channel = String(j.author_name || '').slice(0, 200);
+      const c = parseLink(j.author_url);
+      if (c?.type === 'channel') it.channelKey = c.key;
+      touch(it);
+      changed = true;
+    }
+  }
+  if (cfg.thumbs && it.type === 'video' && !thumbs[id]) {
+    const r = await http({ url: `https://i.ytimg.com/vi/${it.key}/mqdefault.jpg`, binary: true });
+    if (r.status === 200 && r.data) {
+      thumbs[id] = 'data:image/jpeg;base64,' + String(r.data).replace(/\s/g, '');
+      await dbSet('thumb:' + id, thumbs[id]);
+      changed = true;
+    }
+  }
+  if (changed) { save(); if (!selecting) render(); }
+}
+
+/* ---------- Add link ---------- */
+function openAdd(prefill = '') {
+  const s = openSheet('Quick save', `<form class="flex flex-col gap-3">
+    <div class="flex gap-2"><textarea class="field" id="addUrl" rows="2" placeholder="Paste video or channel link">${esc(prefill)}</textarea><button type="button" class="btn" data-paste>${ico('paste')}Paste</button></div>
+    <div class="sub" id="addPreview"></div>
+    <input class="field" id="addTitle" placeholder="Name (optional)" maxlength="300">
+    <div id="addPlWrap"><div class="sub mb-1">Playlist</div><div id="addPl"></div></div>
+    <label class="toggle"><span>Add to favourites</span><input type="checkbox" id="addFav"></label>
+    <button class="btn primary" id="addSave">Save</button></form>`);
+  const el = s.el;
+  const url = el.querySelector('#addUrl');
+  const picker = playlistPicker(el.querySelector('#addPl'), { selected: view.list ? [view.list] : [] });
+  const preview = () => {
+    const found = findLinks(url.value);
+    el.querySelector('#addPreview').innerHTML = found.length
+      ? found.map(p => { const old = state.items[itemId(p.type, p.key)]; return `<div>${ico('check')} ${esc(urlFor(p))}${old ? ` <b class="on">${old.deleted ? 'In recycle bin, will be restored' : 'Already saved, will not be duplicated'}</b>` : ''}</div>`; }).join('')
+      : url.value.trim() ? 'No YouTube link found in that text.' : 'Trackers are removed automatically.';
+    el.querySelector('#addSave').disabled = !found.length;
+    el.querySelector('#addTitle').hidden = found.length > 1;
+    el.querySelector('#addPlWrap').hidden = found.length > 0 && found.every(p => p.type === 'channel');
+  };
+  url.addEventListener('input', preview);
+  el.querySelector('[data-paste]').addEventListener('click', async () => {
+    try {
+      url.value = native() ? (await bridge().readClipboard()).text : await navigator.clipboard.readText();
+      preview();
+    } catch { toast('Long-press the box to paste.'); url.focus(); }
+  });
+  el.querySelector('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const found = findLinks(url.value);
+    if (!found.length) return;
+    const title = found.length === 1 ? el.querySelector('#addTitle').value.trim() : '';
+    saveLinks(found, { title, fav: el.querySelector('#addFav').checked, listId: picker.values()[0] });
+    s.close();
+  });
+  preview();
+}
+function saveLinks(found, { title = '', fav = false, listId } = {}) {
+  let dupes = 0;
+  const ids = found.map(p => {
+    const extra = {};
+    if (title) extra.title = title;
+    if (fav) extra.fav = true;
+    const r = addItem(p, extra);
+    if (r.duplicate) dupes++;
+    return r.item.id;
+  });
+  if (listId) addToList(listId, ids);
+  save();
+  render();
+  enrich(ids);
+  const kind = found.length > 1 ? found.length + ' links' : found[0].type === 'channel' ? 'Channel' : found[0].type === 'list' ? 'Playlist link' : 'Video';
+  toast(dupes === found.length ? 'Already saved. Not duplicated.' : kind + ' saved.');
+}
+
+/* ---------- Editing ---------- */
+const splitTags = s => [...new Set(s.split(',').map(t => t.trim().slice(0, 40)).filter(Boolean))].slice(0, 30);
+
+function openEdit(id) {
+  const it = state.items[id];
+  if (!it) return;
+  const mine = Object.values(state.lists).filter(l => l.ids.includes(id)).map(l => l.id);
+  const s = openSheet('Edit', `<form class="flex flex-col gap-3">
+    <label class="sub">Name<input class="field" name="title" value="${esc(it.title)}" maxlength="300" placeholder="${esc(titleOf(it))}"></label>
+    ${it.type === 'video' ? `<label class="sub">Channel name<input class="field" name="channel" value="${esc(it.channel)}" maxlength="200"></label>
+    <label class="sub">Channel link (makes the name tappable)<input class="field" name="channelLink" value="${it.channelKey ? esc(urlFor({ type: 'channel', key: it.channelKey })) : ''}"></label>
+    <label class="sub">Start at (seconds or 1m30s)<input class="field" name="start" value="${it.start || ''}"></label>` : ''}
+    <label class="sub">Tags, separated by commas<input class="field" name="tags" value="${esc(it.tags.join(', '))}"></label>
+    <label class="sub">Notes<textarea class="field" name="note" rows="3" maxlength="4000">${esc(it.note)}</textarea></label>
+    ${it.type !== 'channel' ? `<div><div class="sub mb-1">Playlists</div><div id="editPl"></div></div>` : ''}
+    <label class="toggle"><span>Favourite</span><input type="checkbox" name="fav" ${it.fav ? 'checked' : ''}></label>
+    ${it.type === 'video' ? `<label class="toggle"><span>Watched</span><input type="checkbox" name="watched" ${it.watched ? 'checked' : ''}></label>` : ''}
+    <div class="sub">${esc(urlFor(it))}</div>
+    <button class="btn primary">Save changes</button></form>`);
+  const picker = it.type !== 'channel' ? playlistPicker(s.el.querySelector('#editPl'), { selected: mine, multi: true }) : null;
+  const form = s.el.querySelector('form');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = n => form.elements.namedItem(n);
+    it.title = f('title').value.trim();
+    it.tags = splitTags(f('tags').value);
+    it.note = f('note').value.trim();
+    it.fav = f('fav').checked;
+    if (it.type === 'video') {
+      it.channel = f('channel').value.trim();
+      const c = parseLink(f('channelLink').value);
+      it.channelKey = c?.type === 'channel' ? c.key : '';
+      it.start = seconds(f('start').value.trim());
+      it.watched = f('watched').checked;
+    }
+    touch(it);
+    if (picker) {
+      const now = picker.values();
+      mine.filter(l => !now.includes(l)).forEach(l => removeFromList(l, [id]));
+      now.filter(l => !mine.includes(l)).forEach(l => addToList(l, [id]));
+    }
+    save(); render(); s.close();
+  });
+}
+function bulkEdit(ids) {
+  const s = openSheet(`Edit ${ids.length} items`, `<form class="flex flex-col gap-3">
+    <label class="sub">Add tags<input class="field" name="tags" placeholder="music, how-to"></label>
+    <label class="sub">Remove tags<input class="field" name="untag"></label>
+    <label class="sub">Set channel name (videos only)<input class="field" name="channel"></label>
+    <button class="btn primary">Apply</button></form>`);
+  const form = s.el.querySelector('form');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const add = splitTags(form.elements.namedItem('tags').value);
+    const drop = splitTags(form.elements.namedItem('untag').value).map(t => t.toLowerCase());
+    const channel = form.elements.namedItem('channel').value.trim();
+    for (const id of ids) {
+      const it = state.items[id];
+      if (!it) continue;
+      it.tags = [...new Set([...it.tags, ...add])].filter(t => !drop.includes(t.toLowerCase()));
+      if (channel && it.type === 'video') { it.channel = channel; it.channelKey = ''; }
+      touch(it);
+    }
+    save(); endSelection(); render(); s.close();
+  });
+}
+async function renameList(id) {
+  const l = state.lists[id];
+  const name = await askText('Rename playlist', { value: l.name });
+  if (name?.trim()) { l.name = name.trim().slice(0, 100); touch(l); save(); render(); }
+}
+function moveInList(listId, id, step) {
+  const l = state.lists[listId];
+  const visible = l.ids.filter(x => state.items[x] && !state.items[x].deleted);
+  const other = visible[visible.indexOf(id) + step];
+  if (!other) return;
+  const a = l.ids.indexOf(id), b = l.ids.indexOf(other);
+  [l.ids[a], l.ids[b]] = [l.ids[b], l.ids[a]];
+  view.sort = 'new';
+  touch(l); save(); render();
+}
+
+function rowMenu(id) {
+  if (id.startsWith('pl:')) {
+    const l = state.lists[id.slice(3)];
+    return menu(l.name, [
+      ['edit', 'Rename', () => renameList(l.id)],
+      ['share', 'Share links', () => shareLinks(l.ids.map(i => state.items[i]).filter(i => i && !i.deleted))],
+      ['down', 'Export playlist', () => exportSome(l.ids, [l.id])],
+      ['trash', 'Delete playlist (videos stay saved)', async () => {
+        if (await ask('Delete playlist?', `“${l.name}” will be removed. Its videos stay in Saved.`, [['Delete', true, 'danger']])) { deleteList(l.id); save(); render(); }
+      }]
+    ]);
+  }
+  const it = state.items[id];
+  const inList = view.list && state.lists[view.list];
+  menu(titleOf(it), [
+    ['edit', 'Edit', () => openEdit(id)],
+    ['share', 'Share clean link', () => shareLinks([it])],
+    ...(it.type === 'video' ? [['eye', it.watched ? 'Mark unwatched' : 'Mark watched', () => { it.watched = !it.watched; touch(it); save(); render(); }]] : []),
+    ...(it.type !== 'channel' ? [['list', 'Add to playlist', () => addToListSheet([id])]] : []),
+    ...(inList ? [
+      ['chev', 'Move down', () => moveInList(view.list, id, 1)],
+      ['chev', 'Move up', () => moveInList(view.list, id, -1)],
+      ['minus', 'Remove from this playlist', () => { removeFromList(view.list, [id]); save(); render(); }]
+    ] : []),
+    ['trash', 'Move to recycle bin', () => { binItems([id]); save(); render(); toast('Moved to recycle bin.'); }]
+  ]);
+}
+function addToListSheet(ids) {
+  const s = openSheet('Add to playlist', '<div></div>');
+  playlistPicker(s.el.firstElementChild, { open: true, onChange: listId => {
+    if (!listId) return;
+    addToList(listId, ids);
+    save(); s.close(); endSelection(); render();
+    toast('Added to ' + state.lists[listId].name + '.');
+  } });
+}
+
+async function shareLinks(items) {
+  const text = items.map(urlFor).join('\n');
+  if (!text) return toast('Nothing to share.');
+  try {
+    if (native()) await bridge().shareText({ text });
+    else if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); toast('Links copied.'); }
+  } catch {}
+}
+
+/* ---------- Selection: long press, then drag ---------- */
+function updateSelection() {
+  document.body.classList.toggle('selecting', selecting);
+  $$('#main .row').forEach(r => r.classList.toggle('sel', selected.has(r.dataset.id)));
+  $('#selCount').textContent = selected.size + ' selected';
+  $$('#selDock button').forEach(b => b.disabled = !selected.size);
+}
+function endSelection() { selecting = false; selected.clear(); updateSelection(); }
+function drawSelDock() {
+  const actions = [['star', 'Favourite', 'fav'], ['eye', 'Watched', 'watched'], ['list', 'Add to list', 'addlist']];
+  if (view.list) actions.push(['minus', 'Remove', 'unlist']);
+  actions.push(['edit', 'Edit', 'edit'], ['share', 'Share', 'share'], ['down', 'Export', 'export'], ['trash', 'Delete', 'delete']);
+  $('#selDock').innerHTML = actions.map(a => `<button data-sel="${a[2]}">${ico(a[0])}${a[1]}</button>`).join('');
+}
+function startSelection() { selecting = true; drawSelDock(); updateSelection(); }
+
+async function selectionAction(action) {
+  const all = [...selected];
+  const listIds = all.filter(i => i.startsWith('pl:')).map(i => i.slice(3));
+  const ids = all.filter(i => state.items[i]);
+  const items = ids.map(i => state.items[i]);
+  const needItems = () => ids.length ? true : (toast('That works on videos and channels, not playlists.'), false);
+  if (action === 'fav' || action === 'watched') {
+    if (!needItems()) return;
+    const value = !items.every(i => i[action]);
+    items.forEach(i => { i[action] = value; touch(i); });
+    save(); render();
+  } else if (action === 'addlist') {
+    if (needItems()) addToListSheet(ids);
+  } else if (action === 'unlist') {
+    removeFromList(view.list, ids); save(); endSelection(); render();
+  } else if (action === 'edit') {
+    if (ids.length === 1 && !listIds.length) { endSelection(); openEdit(ids[0]); }
+    else if (!ids.length && listIds.length === 1) { endSelection(); renameList(listIds[0]); }
+    else if (needItems()) bulkEdit(ids);
+  } else if (action === 'share') {
+    shareLinks([...items, ...listIds.flatMap(l => state.lists[l].ids.map(i => state.items[i]).filter(i => i && !i.deleted))]);
+  } else if (action === 'export') {
+    exportSome([...ids, ...listIds.flatMap(l => state.lists[l].ids)], listIds);
+  } else if (action === 'delete') {
+    const msg = [ids.length ? `${ids.length} item(s) go to the recycle bin.` : '', listIds.length ? `${listIds.length} playlist(s) are removed; their videos stay saved.` : ''].join(' ').trim();
+    if (!await ask('Delete selected?', msg, [['Delete', true, 'danger']])) return;
+    binItems(ids); listIds.forEach(deleteList);
+    save(); endSelection(); render();
+  }
+}
+
+let press = null, quietUntil = 0, lastTouch = 0, scrollSpeed = 0;
+function pressStart(x, y, target) {
+  const row = target.closest('.row');
+  if (!row) return;
+  press = { x, y, px: x, py: y, id: row.dataset.id, armed: false };
+  press.timer = setTimeout(arm, 450);
+}
+function arm() {
+  if (!press) return;
+  press.armed = true;
+  navigator.vibrate?.(20);
+  if (!selecting) startSelection();
+  press.adding = !selected.has(press.id);
+  press.base = new Set(selected);
+  dragTo(press.x, press.y);
+}
+function dragTo(x, y) {
+  const rows = $$('#main .row');
+  const under = document.elementFromPoint(x, y)?.closest('.row');
+  const from = rows.findIndex(r => r.dataset.id === press.id);
+  const to = under ? rows.indexOf(under) : -1;
+  if (from < 0 || to < 0) return;
+  selected.clear();
+  press.base.forEach(id => selected.add(id));
+  for (let i = Math.min(from, to); i <= Math.max(from, to); i++) selected[press.adding ? 'add' : 'delete'](rows[i].dataset.id);
+  updateSelection();
+}
+function autoScroll() {
+  if (!press?.armed || !scrollSpeed) { scrollSpeed = 0; return; }
+  window.scrollBy(0, scrollSpeed);
+  dragTo(press.px, press.py);
+  requestAnimationFrame(autoScroll);
+}
+function pressMove(x, y, e) {
+  if (!press) return;
+  if (!press.armed) {
+    if (Math.hypot(x - press.x, y - press.y) > 10) pressEnd();
+    return;
+  }
+  e.preventDefault();
+  press.px = x; press.py = y;
+  dragTo(x, y);
+  const was = scrollSpeed;
+  scrollSpeed = y < 150 ? -9 : y > innerHeight - 140 ? 9 : 0;
+  if (!was && scrollSpeed) requestAnimationFrame(autoScroll);
+}
+function pressEnd() {
+  if (!press) return;
+  clearTimeout(press.timer);
+  if (press.armed) quietUntil = Date.now() + 400;
+  press = null;
+}
+const main = $('#main');
+main.addEventListener('touchstart', e => { lastTouch = Date.now(); if (e.touches.length === 1) pressStart(e.touches[0].clientX, e.touches[0].clientY, e.target); else pressEnd(); }, { passive: true });
+document.addEventListener('touchmove', e => pressMove(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+document.addEventListener('touchend', e => { lastTouch = Date.now(); if (press?.armed && e.cancelable) e.preventDefault(); pressEnd(); }, { passive: false });
+document.addEventListener('touchcancel', pressEnd);
+main.addEventListener('mousedown', e => { if (e.button === 0 && Date.now() - lastTouch > 800) pressStart(e.clientX, e.clientY, e.target); });
+document.addEventListener('mousemove', e => { if (Date.now() - lastTouch > 800) pressMove(e.clientX, e.clientY, e); });
+document.addEventListener('mouseup', () => { if (Date.now() - lastTouch > 800) pressEnd(); });
+main.addEventListener('contextmenu', e => { if (e.target.closest('.row')) e.preventDefault(); });
+
+main.addEventListener('click', async e => {
+  if (Date.now() < quietUntil) return;
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'newlist') {
+    const name = await askText('New playlist', { placeholder: 'Playlist name', ok: 'Create' });
+    if (name && createList(name)) { save(); render(); }
+    return;
+  }
+  const row = e.target.closest('.row');
+  if (!row) return;
+  const id = row.dataset.id;
+  if (selecting) {
+    selected[selected.has(id) ? 'delete' : 'add'](id);
+    return updateSelection();
+  }
+  if (act === 'menu') return rowMenu(id);
+  if (id.startsWith('pl:')) { view.list = id.slice(3); $('#search').value = ''; render(); window.scrollTo(0, 0); return; }
+  const it = state.items[id];
+  if (act === 'fav') { it.fav = !it.fav; touch(it); save(); render(); }
+  else if (act === 'chan') openItem({ type: 'channel', key: it.channelKey });
+  else openItem(it);
+});
+
+$('#selDock').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) selectionAction(b.dataset.sel); });
+$('#selClose').addEventListener('click', endSelection);
+$('#selAll').addEventListener('click', () => {
+  const rows = $$('#main .row');
+  const every = rows.every(r => selected.has(r.dataset.id));
+  selected.clear();
+  if (!every) rows.forEach(r => selected.add(r.dataset.id));
+  updateSelection();
+});
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  view.tab = b.dataset.tab; view.list = null; $('#search').value = '';
+  render(); window.scrollTo(0, 0);
+});
+$('#backBtn').addEventListener('click', () => { view.list = null; $('#search').value = ''; render(); });
+$('#search').addEventListener('input', render);
+$('#addBtn').addEventListener('click', () => openAdd());
+$('#sortBtn').addEventListener('click', () => {
+  const group = (key, entries) => entries.map(([v, label]) => `<button class="opt ${view[key] === v ? 'picked' : ''}" data-k="${key}" data-v="${v}">${esc(label)}</button>`).join('');
+  const s = openSheet('Sort and filter', `<div class="sub">Sort</div>${group('sort', [['new', view.list ? 'Playlist order' : 'Newest first'], ['old', 'Oldest first'], ['title', 'Name A–Z'], ['channel', 'Channel A–Z']])}<div class="sub mt-3">Show</div>${group('filter', [['all', 'Everything'], ['unwatched', 'Unwatched'], ['watched', 'Watched']])}`);
+  s.el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { view[b.dataset.k] = b.dataset.v; s.close(); render(); } });
+});
+
+/* ---------- Backup, encryption, import ---------- */
+function b64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pass, salt, iterations) {
+  const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, raw, 256));
+}
+const aes = async (pass, salt, use) => crypto.subtle.importKey('raw', await deriveKey(pass, salt, 310000), 'AES-GCM', false, [use]);
+async function encrypt(text, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(pass, salt, 'encrypt'), new TextEncoder().encode(text));
+  return JSON.stringify({ app: 'turtle-tube', encrypted: 1, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(data)) });
+}
+async function decrypt(box, pass) {
+  const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, await aes(pass, unb64(box.salt), 'decrypt'), unb64(box.data));
+  return new TextDecoder().decode(data);
+}
+
+const SHARED_PREFS = ['theme', 'accent', 'highlight', 'openWith', 'custom'];
+function backupObject(data = state) {
+  return { app: 'turtle-tube', version: 1, exported: new Date().toISOString(), items: data.items, lists: data.lists, tombs: data.tombs, prefs: Object.fromEntries(SHARED_PREFS.map(k => [k, cfg[k]])) };
+}
+
+/** Rebuilds a backup field by field, so a damaged or hostile file cannot inject anything. */
+function cleanBackup(raw) {
+  if (!raw || raw.app !== 'turtle-tube' || typeof raw.items !== 'object' || !raw.items) throw new Error('That is not a Turtle Tube backup');
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+  const num = v => Number.isFinite(v) && v > 0 ? v : 0;
+  const out = emptyState();
+  const rename = {};
+  for (const [oldId, i] of Object.entries(raw.items)) {
+    if (!i || !validKey(i.type, i.key)) continue;
+    const id = itemId(i.type, i.key);
+    rename[oldId] = id;
+    out.items[id] = { id, type: i.type, key: i.key, short: !!i.short, start: Math.floor(num(i.start)), title: str(i.title, 300), channel: str(i.channel, 200), channelKey: validKey('channel', i.channelKey) ? i.channelKey : '', tags: Array.isArray(i.tags) ? i.tags.map(t => str(t, 40)).filter(Boolean).slice(0, 30) : [], note: str(i.note, 4000), fav: !!i.fav, watched: !!i.watched, added: num(i.added) || Date.now(), updated: num(i.updated), deleted: num(i.deleted) };
+  }
+  for (const l of Object.values(raw.lists || {})) {
+    if (!l || !/^[a-z0-9]{1,40}$/.test(l.id) || !str(l.name, 100)) continue;
+    out.lists[l.id] = { id: l.id, name: str(l.name, 100), ids: Array.isArray(l.ids) ? [...new Set(l.ids.map(x => rename[x]).filter(Boolean))] : [], updated: num(l.updated) };
+  }
+  for (const [k, v] of Object.entries(raw.tombs || {})) if (num(v) && /^(video:|channel:|list:|pl:)/.test(k)) out.tombs[k] = v;
+  return out;
+}
+
+/** sync=true honours deletions from the other side; a manual import brings everything back. */
+function mergeState(inc, sync) {
+  const now = Date.now();
+  if (sync) {
+    for (const [k, t] of Object.entries(inc.tombs)) {
+      state.tombs[k] = Math.max(t, state.tombs[k] || 0);
+      const target = k.startsWith('pl:') ? state.lists[k.slice(3)] : state.items[k];
+      if (target && target.updated <= t) delete (k.startsWith('pl:') ? state.lists : state.items)[k.startsWith('pl:') ? k.slice(3) : k];
+    }
+  }
+  for (const [id, item] of Object.entries(inc.items)) {
+    const mine = state.items[id];
+    if (sync) {
+      if ((state.tombs[id] || 0) >= item.updated) continue;
+      if (!mine || item.updated > mine.updated) state.items[id] = item;
+    } else {
+      if (!mine || mine.deleted || item.updated > mine.updated) state.items[id] = { ...item, updated: now };
+      delete state.tombs[id];
+    }
+  }
+  for (const l of Object.values(inc.lists)) {
+    if (sync && (state.tombs['pl:' + l.id] || 0) >= l.updated) continue;
+    const same = state.lists[l.id];
+    const named = !same && Object.values(state.lists).find(x => x.name.toLowerCase() === l.name.toLowerCase());
+    if (named) { named.ids = [...new Set([...named.ids, ...l.ids])]; named.updated = now; }
+    else if (!same) { state.lists[l.id] = sync ? l : { ...l, updated: now }; delete state.tombs['pl:' + l.id]; }
+    else if (!sync) { same.ids = [...new Set([...same.ids, ...l.ids])]; same.updated = now; }
+    else if (l.updated > same.updated) state.lists[l.id] = l;
+  }
+}
+const keepUndo = () => dbSet('undo', structuredClone(state));
+
+async function readBackup(text, pass) {
+  let raw = JSON.parse(text);
+  if (raw?.encrypted) {
+    const p = pass || await askText('Backup password', { type: 'password', ok: 'Unlock' });
+    if (!p) throw new Error('Cancelled');
+    try { raw = JSON.parse(await decrypt(raw, p)); } catch { throw new Error('Wrong password or damaged file'); }
+  }
+  return { data: cleanBackup(raw), prefs: raw.prefs || {} };
+}
+async function restore({ data, prefs }) {
+  const count = Object.keys(data.items).length;
+  const mode = await ask('Import backup', `${count} item(s) and ${Object.keys(data.lists).length} playlist(s) found.`, [['Merge with what I have', 'merge', 'primary'], ['Replace everything', 'replace', 'danger']]);
+  if (!mode) return;
+  await keepUndo();
+  if (mode === 'replace') {
+    const now = Date.now();
+    Object.values(data.items).forEach(i => { i.updated = now; delete data.tombs[i.id]; });
+    Object.values(data.lists).forEach(l => { l.updated = now; delete data.tombs['pl:' + l.id]; });
+    // Remember what was replaced, so a later sync does not bring it back.
+    for (const id of Object.keys(state.items)) if (!data.items[id]) data.tombs[id] = now;
+    for (const id of Object.keys(state.lists)) if (!data.lists[id]) data.tombs['pl:' + id] = now;
+    state = data;
+    for (const k of SHARED_PREFS) if (typeof prefs[k] === typeof defaults[k]) cfg[k] = prefs[k];
+    if (!/^#[0-9a-f]{6}$/i.test(cfg.accent)) cfg.accent = defaults.accent;
+    if (!/^#[0-9a-f]{6}$/i.test(cfg.highlight)) cfg.highlight = defaults.highlight;
+    if (!['black', 'dark', 'light'].includes(cfg.theme)) cfg.theme = defaults.theme;
+    cfg.custom = cleanSite(cfg.custom);
+    applyTheme(); saveCfg();
+  } else mergeState(data, false);
+  await save(); render(); drawSettings();
+  toast('Import done. Undo is in Settings.');
+}
+
+async function writeFile(name, text, mime = 'application/json') {
+  if (native()) return bridge().saveFile({ name, text, mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const stamp = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+async function packBackup(data) {
+  const choice = await ask('Protect this backup?', 'A password encrypts the file. If you forget it, the file cannot be opened.', [['Encrypt with a password', 'enc', 'primary'], ['No password', 'plain']]);
+  if (!choice) return null;
+  const text = JSON.stringify(backupObject(data));
+  if (choice === 'plain') return text;
+  const p1 = await askText('New backup password', { type: 'password', ok: 'Next' });
+  if (!p1) return null;
+  const p2 = await askText('Type it again', { type: 'password', ok: 'Encrypt' });
+  if (p2 !== p1) { toast('Passwords did not match.'); return null; }
+  return encrypt(text, p1);
+}
+async function exportBackup(data, share) {
+  try {
+    const text = await packBackup(data);
+    if (!text) return;
+    const name = `turtle-tube-${stamp()}.json`;
+    if (share && native()) await bridge().shareText({ name, text });
+    else await writeFile(name, text);
+    cfg.lastBackup = Date.now(); saveCfg(); drawSettings();
+    if (!share) toast('Backup saved.');
+  } catch (e) { if (e.message !== 'Cancelled') toast(e.message || 'Export failed'); }
+}
+function exportSome(ids, listIds) {
+  const data = emptyState();
+  for (const id of ids) if (state.items[id] && !state.items[id].deleted) data.items[id] = state.items[id];
+  for (const id of listIds) data.lists[id] = state.lists[id];
+  endSelection();
+  exportBackup(data);
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; }
+    else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+/** Google Takeout CSV, NewPipe subscriptions JSON, or any text with YouTube links. */
+function importExternal(name, text) {
+  let videos = 0, channels = 0;
+  const addChannel = (key, title) => {
+    if (!validKey('channel', key)) return;
+    if (!state.items[itemId('channel', key)]) channels++;
+    addItem({ type: 'channel', key }, { title: String(title || '').slice(0, 300) });
+  };
+  let json = null;
+  try { json = JSON.parse(text); } catch {}
+  if (Array.isArray(json?.subscriptions)) {
+    for (const s of json.subscriptions) { const p = parseLink(s.url); if (p?.type === 'channel') addChannel(p.key, s.name); }
+  } else {
+    const rows = parseCsv(text.replace(/^﻿/, ''));
+    const head = rows.findIndex(r => /^video id$/i.test((r[0] || '').trim()));
+    const subs = rows.filter(r => /^UC[\w-]{22}$/.test((r[0] || '').trim()));
+    if (head >= 0) {
+      const ids = [];
+      for (const r of rows.slice(head + 1)) {
+        const key = (r[0] || '').trim();
+        if (!validKey('video', key)) continue;
+        if (!state.items[itemId('video', key)]) videos++;
+        ids.push(addItem({ type: 'video', key }).item.id);
+      }
+      const listName = name.replace(/\.csv$/i, '').replace(/[- ]videos(\(\d+\))?$/i, '') || 'Imported';
+      if (ids.length) addToList(createList(listName), ids);
+    } else if (subs.length) {
+      for (const r of subs) addChannel('channel/' + r[0].trim(), r[2]);
+    } else {
+      for (const p of findLinks(text)) {
+        if (!state.items[itemId(p.type, p.key)]) p.type === 'channel' ? channels++ : videos++;
+        addItem(p);
+      }
+    }
+  }
+  return { videos, channels };
+}
+async function importFiles(files) {
+  let videos = 0, channels = 0, others = false;
+  for (const file of files) {
+    try {
+      if (file.size > 20e6) throw new Error('File is too large');
+      const text = await file.text();
+      let raw = null;
+      try { raw = JSON.parse(text); } catch {}
+      if (raw?.app === 'turtle-tube') await restore(await readBackup(text));
+      else {
+        if (!others) await keepUndo();
+        others = true;
+        const r = importExternal(file.name, text);
+        videos += r.videos; channels += r.channels;
+      }
+    } catch (e) { if (e.message !== 'Cancelled') toast(`${file.name}: ${e.message}`); }
+  }
+  if (others) { save(); render(); drawSettings(); toast(`Added ${videos} video(s) and ${channels} channel(s).`); }
+}
+
+/* ---------- WebDAV ---------- */
+function davRequest(method, name, data) {
+  if (!/^https:\/\//i.test(cfg.davUrl)) throw new Error('Enter an https:// WebDAV folder address first');
+  const headers = { 'Cache-Control': 'no-cache' };
+  if (cfg.davUser) headers.Authorization = 'Basic ' + b64(new TextEncoder().encode(cfg.davUser + ':' + cfg.davPass));
+  if (data !== undefined) headers['Content-Type'] = 'application/octet-stream';
+  return http({ method, url: cfg.davUrl.replace(/\/+$/, '') + '/' + name, headers, data });
+}
+/** Returns the remote backup text, or null only when the server says there is none. */
+async function davRead() {
+  const r = await davRequest('GET', BACKUP_NAME);
+  if (r.status === 404) return null;
+  if (r.status < 200 || r.status > 299) throw new Error(r.status === 401 ? 'WebDAV login refused' : 'WebDAV error ' + r.status);
+  return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+}
+async function davWrite(previous) {
+  const put = async (name, text) => {
+    const r = await davRequest('PUT', name, text);
+    if (r.status < 200 || r.status > 299) throw new Error(r.status === 409 || r.status === 404 ? 'That WebDAV folder does not exist' : 'WebDAV error ' + r.status);
+  };
+  if (previous) await put(BACKUP_NAME.replace('.json', '.previous.json'), previous);
+  const text = JSON.stringify(backupObject());
+  await put(BACKUP_NAME, cfg.davCrypt ? await encrypt(text, cfg.davCrypt) : text);
+  cfg.lastBackup = Date.now();
+  await saveCfg();
+}
+let davBusy = false, syncTimer;
+async function davAction(kind, quiet) {
+  if (davBusy) return;
+  davBusy = true;
+  try {
+    if (!quiet) toast('Contacting WebDAV…');
+    const previous = await davRead();
+    if (kind === 'restore') {
+      if (!previous) throw new Error('No backup on the server yet');
+      let found;
+      try { found = await readBackup(previous, cfg.davCrypt); }
+      catch (e) { if (!cfg.davCrypt) throw e; found = await readBackup(previous); }
+      await restore(found);
+    } else if (kind === 'sync') {
+      if (previous) {
+        // If it cannot be read, stop here: never overwrite a backup we do not understand.
+        if (JSON.parse(previous).encrypted && !cfg.davCrypt) throw new Error('Server backup is encrypted. Enter its password.');
+        const { data } = await readBackup(previous, cfg.davCrypt);
+        await keepUndo();
+        mergeState(data, true);
+        await save(true);
+        if (!selecting) render();
+      }
+      await davWrite(previous);
+      if (!quiet) toast('Synced.');
+    } else {
+      await davWrite(previous);
+      toast('Backed up to WebDAV.');
+    }
+    if (!$('#settings').hidden && !quiet) drawSettings();
+  } catch (e) {
+    if (e.message !== 'Cancelled') toast((quiet ? 'Auto sync: ' : '') + (e.message || 'WebDAV failed'));
+  } finally { davBusy = false; }
+}
+function queueSync() {
+  if (!cfg.davAuto || !cfg.davUrl) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => davAction('sync', true), 20000);
+}
+
+/* ---------- PIN lock ---------- */
+let unlockedHook = null, hiddenAt = 0, wrongPins = 0, waitUntil = 0;
+async function makePin(pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { salt: b64(salt), hash: b64(await deriveKey(pin, salt, 150000)) };
+}
+const checkPin = async pin => b64(await deriveKey(pin, unb64(cfg.pin.salt), 150000)) === cfg.pin.hash;
+const locked = () => !$('#lock').hidden;
+function lock() {
+  if (!cfg.pin) return;
+  $('#lock').hidden = false;
+  $('#pinInput').value = '';
+  $('#pinError').textContent = '';
+  document.activeElement?.blur();
+  // Hide the app behind the lock from keyboard and screen readers.
+  ['header', '#main', '#addBtn', '#tabs', '#selDock', '#settings', '#sheets'].forEach(s => $(s).inert = true);
+}
+$('#lockForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const wait = Math.ceil((waitUntil - Date.now()) / 1000);
+  if (wait > 0) return $('#pinError').textContent = `Wait ${wait}s`;
+  if (await checkPin($('#pinInput').value)) {
+    wrongPins = 0;
+    $('#lock').hidden = true;
+    ['header', '#main', '#addBtn', '#tabs', '#selDock', '#settings', '#sheets'].forEach(s => $(s).inert = false);
+    unlockedHook?.(); unlockedHook = null;
+  } else {
+    if (++wrongPins >= 5) waitUntil = Date.now() + 30000;
+    $('#pinError').textContent = 'Wrong PIN';
+    $('#pinInput').value = '';
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (cfg.pin && hiddenAt && Date.now() - hiddenAt >= cfg.lockMins * 60000) lock();
+});
+
+/* ---------- Settings ---------- */
+function cleanSite(v) {
+  try {
+    const u = new URL(/^[a-z]+:\/\//i.test(v.trim()) ? v.trim() : 'https://' + v.trim());
+    return u.protocol === 'https:' && u.hostname.includes('.') ? u.origin : '';
+  } catch { return ''; }
+}
+const SWATCHES = ['#2fbf71', '#1fb6c1', '#4c8dff', '#a374ff', '#ff5fa2', '#ff5a4f', '#ff9f2e', '#f4d03f'];
+
+function drawSettings() {
+  const box = $('#settings');
+  if (box.hidden) return;
+  const top = box.scrollTop;
+  const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
+  const toggle = (k, label, hint = '') => `<label class="toggle"><span>${label}${hint ? `<div class="sub">${hint}</div>` : ''}</span><input type="checkbox" data-cfg="${k}" ${cfg[k] ? 'checked' : ''}></label>`;
+  const colour = (k, label) => `<div class="sub mt-3 mb-1">${label}</div><div class="flex flex-wrap items-center gap-2">${SWATCHES.map(c => `<button class="swatch" data-colour="${k}" data-v="${c}" style="background:${c};${cfg[k] === c ? 'border-color:var(--text)' : ''}" aria-label="${label} ${c}"></button>`).join('')}<input type="color" data-cfg="${k}" value="${esc(cfg[k])}" aria-label="Custom ${label}"></div>`;
+  box.innerHTML = `<div class="max-w-xl mx-auto px-3 pb-10" style="padding-top:calc(8px + env(safe-area-inset-top))">
+  <div class="flex items-center gap-2"><button class="icbtn" data-do="close" aria-label="Back">${ico('back')}</button><h2 class="text-lg font-bold m-0">Settings</h2></div>
+  <div class="flex flex-col items-center py-3"><img class="emblem" data-art="icon.png" alt=""><div class="font-bold text-xl">Turtle Tube</div><div class="sub">Your links. No algorithm.</div></div>
+
+  <div class="panel"><h2>Appearance</h2>
+    <div class="flex gap-2">${[['black', 'Black'], ['dark', 'Dark'], ['light', 'Light']].map(t => `<button class="btn flex-1 ${cfg.theme === t[0] ? 'primary' : ''}" data-theme-pick="${t[0]}">${t[1]}</button>`).join('')}</div>
+    ${colour('accent', 'Accent colour')}${colour('highlight', 'Highlight colour')}</div>
+
+  <div class="panel"><h2>Open links with</h2>
+    <select class="field" data-cfg="openWith">${opt('browser', 'Web browser', cfg.openWith)}${opt('youtube', 'YouTube app', cfg.openWith)}${opt('newpipe', 'NewPipe', cfg.openWith)}${opt('app', 'Another installed app', cfg.openWith)}${opt('chooser', 'Ask every time', cfg.openWith)}${opt('custom', 'Alternative website', cfg.openWith)}</select>
+    ${cfg.openWith === 'app' ? `<button class="btn w-full mt-2" data-do="apps">${esc(cfg.pkgName || 'Choose app')}</button>` : ''}
+    ${cfg.openWith === 'custom' ? `<input class="field mt-2" data-cfg="custom" value="${esc(cfg.custom)}" placeholder="https://your-front-end.example">` : ''}
+    <p class="sub mb-0">Turtle Tube keeps your lists private. Whatever plays the video can still see your IP address, and YouTube’s own app and site track viewing.</p></div>
+
+  <div class="panel"><h2>Saving</h2>
+    ${toggle('instant', 'Save shared links instantly', 'Skip the Quick save sheet when you share a link here')}
+    ${toggle('markWatched', 'Mark as watched when opened')}
+    ${toggle('titles', 'Fetch video names', 'Contacts YouTube once per link')}
+    ${toggle('thumbs', 'Fetch thumbnails', 'Contacts YouTube once per video, then stored here')}
+    ${cfg.titles || cfg.thumbs ? '<button class="btn w-full mt-2" data-do="fetch">Fetch missing now</button>' : ''}</div>
+
+  <div class="panel"><h2>Backup and import</h2>
+    <div class="grid grid-cols-2 gap-2"><button class="btn" data-do="export">Export file</button><button class="btn" data-do="share">Share backup</button><button class="btn" data-do="import">Import</button><button class="btn" data-do="links">Export links</button></div>
+    <button class="btn w-full mt-2" data-do="undo">Undo last import or sync</button>
+    <p class="sub mb-0">Import reads Turtle Tube backups, Google Takeout CSV files (unzip first), NewPipe subscription JSON and plain lists of links. Share backup can send to Nextcloud, Syncthing and other apps.<br>Last backup: ${cfg.lastBackup ? esc(new Date(cfg.lastBackup).toLocaleString()) : 'never'}</p>
+    <input type="file" id="importFile" multiple hidden></div>
+
+  <div class="panel"><h2>WebDAV (optional)</h2>
+    <div class="flex flex-col gap-2">
+      <input class="field" data-cfg="davUrl" type="url" value="${esc(cfg.davUrl)}" placeholder="https://server/dav/turtle-tube/" autocomplete="off">
+      <input class="field" data-cfg="davUser" value="${esc(cfg.davUser)}" placeholder="User name" autocomplete="off">
+      <input class="field" data-cfg="davPass" type="password" value="${esc(cfg.davPass)}" placeholder="Password or app password" autocomplete="new-password">
+      <input class="field" data-cfg="davCrypt" type="password" value="${esc(cfg.davCrypt)}" placeholder="Encryption password (optional)" autocomplete="new-password"></div>
+    ${toggle('davAuto', 'Sync automatically', 'On start and shortly after changes')}
+    <div class="grid grid-cols-3 gap-2"><button class="btn" data-do="davSync">Sync</button><button class="btn" data-do="davBackup">Back up</button><button class="btn" data-do="davRestore">Restore</button></div>
+    <p class="sub mb-0">The folder must already exist. These details stay on this device and are never put in backups.</p></div>
+
+  <div class="panel"><h2>Privacy lock</h2>
+    <div class="flex gap-2"><button class="btn flex-1" data-do="pin">${cfg.pin ? 'Change PIN' : 'Set PIN'}</button>${cfg.pin ? '<button class="btn danger" data-do="nopin">Remove PIN</button>' : ''}</div>
+    ${cfg.pin ? `<label class="sub block mt-2">Lock after leaving the app<select class="field" data-cfg="lockMins">${opt(0, 'Immediately', cfg.lockMins)}${opt(1, 'After 1 minute', cfg.lockMins)}${opt(5, 'After 5 minutes', cfg.lockMins)}${opt(30, 'After 30 minutes', cfg.lockMins)}</select></label>` : ''}
+    ${toggle('secure', 'Block screenshots and hide in recent apps')}
+    <p class="sub mb-0">The PIN locks the screen; it does not encrypt the data on the phone. A forgotten PIN can only be cleared by clearing app data, so keep a backup.</p></div>
+
+  <div class="panel"><h2>Recycle bin</h2>
+    <button class="btn w-full" data-do="bin">${ico('trash')}Open bin (${binned().length})</button>
+    <p class="sub mb-0">Items are removed for good after ${BIN_DAYS} days.</p></div>
+  </div>`;
+  const img = box.querySelector('img[data-art]');
+  img.addEventListener('error', () => img.outerHTML = `<svg class="emblem" style="color:var(--accent)"><use href="#i-turtle"/></svg>`, { once: true });
+  img.src = 'icon.png';
+  box.querySelector('#importFile').addEventListener('change', e => importFiles([...e.target.files]));
+  box.scrollTop = top;
+}
+
+function openBin() {
+  const s = openSheet('Recycle bin', '<div></div>');
+  const draw = () => {
+    const items = binned().sort((a, b) => b.deleted - a.deleted);
+    s.el.innerHTML = items.length ? `<div class="flex gap-2 mb-2"><button class="btn flex-1" data-b="restoreAll">Restore all</button><button class="btn danger flex-1" data-b="empty">Empty bin</button></div>` +
+      items.map(i => `<div class="flex items-center gap-2 py-1" data-id="${esc(i.id)}"><div class="flex-1 min-w-0"><div class="title">${esc(titleOf(i))}</div><div class="sub">${i.type === 'list' ? 'playlist link' : i.type}</div></div><button class="btn" data-b="restore">Restore</button><button class="icbtn" data-b="purge" aria-label="Delete forever">${ico('trash')}</button></div>`).join('') : '<p class="sub">The bin is empty.</p>';
+  };
+  s.el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-b]');
+    if (!b) return;
+    const id = b.closest('[data-id]')?.dataset.id;
+    const restoreIds = ids => ids.forEach(x => { state.items[x].deleted = 0; touch(state.items[x]); });
+    if (b.dataset.b === 'restore') restoreIds([id]);
+    else if (b.dataset.b === 'restoreAll') restoreIds(binned().map(i => i.id));
+    else {
+      const ids = b.dataset.b === 'purge' ? [id] : binned().map(i => i.id);
+      if (!await ask('Delete forever?', `${ids.length} item(s). This cannot be undone.`, [['Delete forever', true, 'danger']])) return;
+      purge(ids);
+    }
+    save(); draw(); render(); drawSettings();
+  });
+  draw();
+}
+
+async function settingsAction(action) {
+  const box = $('#settings');
+  if (action === 'close') box.hidden = true;
+  else if (action === 'export') exportBackup(state);
+  else if (action === 'share') exportBackup(state, true);
+  else if (action === 'links') {
+    const text = live().map(i => `${titleOf(i).replace(/\s+/g, ' ')}\n${urlFor(i)}`).join('\n\n');
+    try { await writeFile(`turtle-tube-links-${stamp()}.txt`, text, 'text/plain'); } catch {}
+  }
+  else if (action === 'import') box.querySelector('#importFile').click();
+  else if (action === 'undo') {
+    const old = await dbGet('undo');
+    if (!old) return toast('Nothing to undo.');
+    if (!await ask('Undo?', 'Go back to how your lists were before the last import or sync. Later changes are lost.', [['Undo it', true, 'danger']])) return;
+    const now = Date.now();
+    for (const id of Object.keys(state.items)) if (!old.items[id]) old.tombs[id] = now;
+    for (const id of Object.keys(state.lists)) if (!old.lists[id]) old.tombs['pl:' + id] = now;
+    [...Object.values(old.items), ...Object.values(old.lists)].forEach(x => x.updated = now);
+    state = old; await dbDel('undo'); save(); render(); drawSettings(); toast('Undone.');
+  }
+  else if (action === 'davSync') davAction('sync');
+  else if (action === 'davBackup') {
+    if (await ask('Back up to WebDAV?', 'This replaces the server backup with what is on this device. The old one is kept as turtle-tube-backup.previous.json. Use Sync to combine them instead.', [['Back up', true, 'primary']])) davAction('backup');
+  }
+  else if (action === 'davRestore') davAction('restore');
+  else if (action === 'fetch') {
+    toast('Fetching…');
+    enrich(live().map(i => i.id)).then(() => toast('Finished fetching.'));
+  }
+  else if (action === 'apps') {
+    if (!native()) return toast('Choosing an app works on Android.');
+    const { apps } = await bridge().listApps();
+    if (!apps.length) return toast('No apps found.');
+    const pick = await ask('Open links with', 'Apps that can open YouTube links:', apps.map(a => [a.name, a]));
+    if (pick) { cfg.pkg = pick.pkg; cfg.pkgName = pick.name; saveCfg(); drawSettings(); }
+  }
+  else if (action === 'pin' || action === 'nopin') {
+    if (cfg.pin) {
+      const old = await askText('Current PIN', { type: 'password', ok: 'Next' });
+      if (old === null) return;
+      if (!await checkPin(old)) return toast('Wrong PIN.');
+    }
+    if (action === 'nopin') cfg.pin = null;
+    else {
+      const p1 = await askText('New PIN (4 digits or more)', { type: 'password', ok: 'Next' });
+      if (p1 === null) return;
+      if (!/^\d{4,12}$/.test(p1)) return toast('Use 4 to 12 digits.');
+      if (await askText('Type it again', { type: 'password', ok: 'Set PIN' }) !== p1) return toast('PINs did not match.');
+      cfg.pin = await makePin(p1);
+    }
+    await saveCfg(); drawSettings(); toast(cfg.pin ? 'PIN set.' : 'PIN removed.');
+  }
+  else if (action === 'bin') openBin();
+}
+$('#settingsBtn').addEventListener('click', () => { $('#settings').hidden = false; drawSettings(); $('#settings').scrollTop = 0; });
+$('#settings').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.do) settingsAction(b.dataset.do);
+  else if (b.dataset.themePick) { cfg.theme = b.dataset.themePick; applyTheme(); saveCfg(); drawSettings(); }
+  else if (b.dataset.colour) { cfg[b.dataset.colour] = b.dataset.v; applyTheme(); saveCfg(); drawSettings(); }
+});
+$('#settings').addEventListener('change', async e => {
+  const key = e.target.dataset.cfg;
+  if (!key) return;
+  let value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (key === 'lockMins') value = Number(value);
+  if (key === 'custom') {
+    const site = cleanSite(value);
+    if (value && !site) toast('Enter an https:// website address.');
+    value = site;
+  }
+  if (key === 'davUrl') value = value.trim();
+  cfg[key] = value;
+  await saveCfg();
+  if (key === 'accent' || key === 'highlight') applyTheme();
+  if (key === 'secure' && native()) bridge().setSecure({ on: value });
+  // Redraw only for switches and menus, so typing in the next box is not interrupted.
+  if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT' || key === 'accent' || key === 'highlight' || key === 'custom') drawSettings();
+});
+
+/* ---------- Shared links and Android back button ---------- */
+async function checkShared() {
+  if (!native()) return;
+  const { text } = await bridge().getShared();
+  if (!text) return;
+  const handle = () => {
+    const found = findLinks(text);
+    if (cfg.instant && found.length) saveLinks(found);
+    else openAdd(text);
+  };
+  if (locked()) unlockedHook = handle; else handle();
+}
+function goBack() {
+  if (locked()) return false;
+  if (sheetStack.length) { sheetStack[sheetStack.length - 1].close(); return true; }
+  if (!$('#settings').hidden) { $('#settings').hidden = true; return true; }
+  if (selecting) { endSelection(); return true; }
+  if (view.list) { view.list = null; render(); return true; }
+  if (view.tab !== 'saved') { view.tab = 'saved'; render(); return true; }
+  return false;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') goBack(); });
+
+/* ---------- Start ---------- */
+async function start() {
+  db = await new Promise((res, rej) => {
+    const r = indexedDB.open('turtle-tube', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  cfg = { ...defaults, ...(await dbGet('cfg') || {}) };
+  state = { ...emptyState(), ...(await dbGet('state') || {}) };
+  const keys = await idb('readonly', s => s.getAllKeys());
+  for (const k of keys) if (String(k).startsWith('thumb:')) thumbs[k.slice(6)] = await dbGet(k);
+  const old = binned().filter(i => Date.now() - i.deleted > BIN_DAYS * 864e5).map(i => i.id);
+  if (old.length) { purge(old); save(); }
+  navigator.storage?.persist?.();
+  applyTheme();
+  render();
+  lock();
+  if (native()) {
+    if (cfg.secure) bridge().setSecure({ on: true });
+    bridge().addListener('shared', checkShared);
+    const App = cap().Plugins.App;
+    App?.addListener('backButton', () => { if (!goBack()) App.minimizeApp(); });
+  }
+  setTimeout(() => $('#splash').remove(), 700);
+  await checkShared();
+  if (cfg.davAuto && cfg.davUrl) davAction('sync', true);
+}
+start().catch(e => { $('#splash').remove(); toast('Could not start: ' + e.message); });
+</script>
+</body>
+</html>
