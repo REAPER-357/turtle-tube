@@ -17,5 +17,5 @@ const problems = [];
   }
 })(www);
 if (problems.length) { console.error('Remote loads found:\n' + problems.join('\n')); process.exit(1); }
-for (const f of ['icon.png', 'small-icon.png']) if (!existsSync(path.join(www, f))) console.warn(`Note: www/${f} is missing - copy your artwork there.`);
+for (const f of ['icon.png']) if (!existsSync(path.join(www, f))) console.warn(`Note: www/${f} is missing - copy your artwork there.`);
 console.log('Offline check passed.');
