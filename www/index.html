@@ -146,7 +146,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none
   <div id="normalBar">
     <div class="flex items-center gap-2 px-3 py-2" id="topRow">
       <button class="icbtn" id="backBtn" aria-label="Back" hidden><svg class="ic"><use href="#i-back"/></svg></button>
-      <img class="logo" id="logo" data-art="small-icon.png" alt="">
+      <img class="logo" id="logo" data-art="icon.png" alt="">
       <h1 class="flex-1 min-w-0 truncate text-lg font-bold m-0" id="heading" hidden></h1>
       <button class="flex-1 min-w-0 flex items-center gap-2 text-left" id="profBtn" aria-label="Choose profile"><span class="pdot" id="profDot" hidden></span><span class="truncate text-lg font-bold" id="profName">All</span><svg class="ic"><use href="#i-chev"/></svg></button>
       <button class="icbtn" id="viewBtn" aria-label="Change view"><svg class="ic"><use href="#i-vline"/></svg></button>
@@ -200,7 +200,7 @@ const bridge = () => cap()?.Plugins?.TurtleBridge;
 const BACKUP_NAME = 'turtle-tube-backup.json';
 const BIN_DAYS = 30;
 
-/* ---------- Artwork: icon.png / small-icon.png, with a drawn turtle if missing ---------- */
+/* ---------- Artwork: icon.png with a drawn turtle if missing ---------- */
 $$('img[data-art]').forEach(img => {
   img.addEventListener('error', () => {
     img.outerHTML = `<svg class="${img.className}" ${img.id ? `id="${img.id}"` : ''} style="color:var(--accent)"><use href="#i-turtle"/></svg>`;
