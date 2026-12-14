@@ -200,7 +200,7 @@ const bridge = () => cap()?.Plugins?.TurtleBridge;
 const BACKUP_NAME = 'turtle-tube-backup.json';
 const BIN_DAYS = 30;
 
-/* ---------- Artwork: icon.png with a drawn turtle if missing ---------- */
+/* ---------- Artwork: icon.png only, with a drawn turtle if missing ---------- */
 $$('img[data-art]').forEach(img => {
   img.addEventListener('error', () => {
     img.outerHTML = `<svg class="${img.className}" ${img.id ? `id="${img.id}"` : ''} style="color:var(--accent)"><use href="#i-turtle"/></svg>`;
