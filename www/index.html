@@ -1374,7 +1374,7 @@ async function restore({ data, prefs }) {
 }
 
 async function writeFile(name, text, mime = 'application/json') {
-  if (native()) return bridge().saveFile({ name, text, mime });
+  if (native()) return await bridge().saveFile({ name, text, mime });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: mime }));
   a.download = name;
@@ -1394,15 +1394,26 @@ async function packBackup(data) {
   if (p2 !== p1) { toast('Passwords did not match.'); return null; }
   return encrypt(text, p1);
 }
+function storeSummary(d) {
+  const it = Object.values(d.items).filter(i => !i.deleted);
+  const n = t => it.filter(i => i.type === t).length;
+  return `${n('channel')} channels, ${n('video')} videos, ${Object.keys(d.lists).length} playlists`;
+}
 async function exportBackup(data, share) {
   try {
+    const src = data || state;
+    if (!Object.values(src.items).some(i => !i.deleted) && !Object.keys(src.lists).length) { toast('Nothing to export: no saved items on this device.'); return; }
     const text = await packBackup(data);
     if (!text) return;
     const name = `turtle-tube-${stamp()}.json`;
+    const want = new TextEncoder().encode(text).length;
     if (share && native()) await bridge().shareText({ name, text });
-    else await writeFile(name, text);
+    else {
+      const r = await writeFile(name, text);
+      if (native() && (!r || r.bytes !== want)) throw new Error(`The file came out ${r && r.bytes || 0} bytes instead of ${want}. Try Share backup instead.`);
+    }
     cfg.lastBackup = Date.now(); saveCfg(); drawSettings();
-    if (!share) toast('Backup saved.');
+    if (!share) toast(`Backup saved (${Math.max(1, Math.round(want / 1024))} KB). ${storeSummary(src)}.`);
   } catch (e) { if (e.message !== 'Cancelled') toast(e.message || 'Export failed'); }
 }
 function exportSome(ids, listIds) {
@@ -1626,6 +1637,7 @@ function drawSettings() {
     ${fetchPanel()}</div>
 
   <div class="panel"><h2>Backup and import</h2>
+    <div class="text-xs opacity-70 mb-2">On this device: ${storeSummary(state)}</div>
     <div class="grid grid-cols-2 gap-2"><button class="btn" data-do="export">Export file</button><button class="btn" data-do="share">Share backup</button><button class="btn" data-do="import">Import</button><button class="btn" data-do="links">Export links</button></div>
     <button class="btn w-full mt-2" data-do="undo">Undo last import or sync</button>
     <p class="sub mb-0">Import reads Turtle Tube backups, Google Takeout CSV files (unzip first), NewPipe subscription JSON and plain lists of links. Share backup can send to Nextcloud, Syncthing and other apps.<br>Last backup: ${cfg.lastBackup ? esc(new Date(cfg.lastBackup).toLocaleString()) : 'never'}</p>

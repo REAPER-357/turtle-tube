@@ -139,6 +139,14 @@ public class TurtleBridgePlugin extends Plugin {
 
     @PluginMethod
     public void saveFile(PluginCall call) {
+        String text = call.getString("text", "");
+        if (text == null || text.isEmpty()) { call.reject("Nothing to save"); return; }
+        // Keep a copy on disk: if Android recreates the app while the file picker is open,
+        // the pending call can come back without its data.
+        try (FileOutputStream fo = new FileOutputStream(new File(getContext().getCacheDir(), "pending-save.txt"))) {
+            fo.write(text.getBytes(StandardCharsets.UTF_8));
+            fo.flush();
+        } catch (Exception e) { call.reject("Could not prepare the file: " + e.getMessage()); return; }
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType(call.getString("mime", "application/json"));
@@ -154,9 +162,27 @@ public class TurtleBridgePlugin extends Plugin {
             call.reject("Cancelled");
             return;
         }
-        try (OutputStream os = getContext().getContentResolver().openOutputStream(data.getData(), "wt")) {
-            os.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));
-            call.resolve();
+        File cached = new File(getContext().getCacheDir(), "pending-save.txt");
+        try {
+            byte[] bytes;
+            String text = call.getString("text", "");
+            if (text != null && !text.isEmpty()) {
+                bytes = text.getBytes(StandardCharsets.UTF_8);
+            } else {
+                bytes = new byte[(int) cached.length()];
+                try (java.io.FileInputStream fi = new java.io.FileInputStream(cached)) {
+                    int off = 0, n;
+                    while (off < bytes.length && (n = fi.read(bytes, off, bytes.length - off)) > 0) off += n;
+                }
+            }
+            if (bytes.length == 0) { call.reject("Nothing to save"); return; }
+            OutputStream os = getContext().getContentResolver().openOutputStream(data.getData(), "wt");
+            if (os == null) { call.reject("Could not open the chosen file."); return; }
+            try { os.write(bytes); os.flush(); } finally { os.close(); }
+            cached.delete();
+            JSObject ret = new JSObject();
+            ret.put("bytes", bytes.length);
+            call.resolve(ret);
         } catch (Exception e) {
             call.reject("Could not write the file: " + e.getMessage());
         }
